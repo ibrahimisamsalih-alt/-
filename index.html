@@ -1,0 +1,354 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comprehensive Computer Science Exam</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .drag-item { cursor: grab; padding: 10px; background: #f3f4f6; border: 1px solid #d1d5db; margin: 5px 0; border-radius: 4px; }
+        .drop-zone { min-height: 45px; border: 2px dashed #9ca3af; border-radius: 4px; padding: 5px; margin: 5px 0; }
+        .correct { background-color: #d1fae5; border-color: #10b981; }
+        .incorrect { background-color: #fee2e2; border-color: #ef4444; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen font-sans pb-10">
+
+    <!-- Header & Progress -->
+    <header class="bg-blue-600 text-white p-4 sticky top-0 z-50 shadow-md">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold">CS Final Exam (100 Questions)</h1>
+            <div id="score-display" class="font-mono">Question: <span id="current-idx">1</span>/100</div>
+        </div>
+        <div class="max-w-4xl mx-auto mt-2 bg-blue-800 h-2 rounded-full overflow-hidden">
+            <div id="progress-bar" class="bg-yellow-400 h-full transition-all duration-300" style="width: 1%"></div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto mt-8 p-4 bg-white shadow-lg rounded-xl" id="exam-container">
+        <!-- Question Section -->
+        <div id="question-content">
+            <!-- Content dynamically loaded here -->
+            <div class="text-center py-20">
+                <p class="text-gray-500 animate-pulse text-xl">Loading smart exam questions...</p>
+            </div>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="flex justify-between mt-8 border-t pt-6">
+            <button id="prev-btn" class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg disabled:opacity-50 hover:bg-gray-300 transition" disabled>Previous</button>
+            <button id="next-btn" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">Next Question</button>
+            <button id="submit-btn" class="hidden px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">Show Final Result</button>
+        </div>
+    </main>
+
+    <!-- Result Modal -->
+    <div id="result-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center p-4 z-[100]">
+        <div class="bg-white p-8 rounded-2xl max-w-md w-full text-center shadow-2xl">
+            <h2 class="text-3xl font-bold text-gray-800 mb-4">Exam Finished!</h2>
+            <div class="text-6xl font-bold text-blue-600 mb-2" id="final-score">0</div>
+            <p class="text-gray-500 mb-6">out of 100 marks</p>
+            <div id="grade-message" class="text-lg font-medium mb-8"></div>
+            <button onclick="location.reload()" class="w-full py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700">Retake Exam</button>
+        </div>
+    </div>
+
+    <script>
+        // Data generation from files content
+        const questions = [
+            // PART 1: True/False (30)
+            { type: 'tf', q: "Pascal's machine was built to perform only addition operations.", a: true },
+            { type: 'tf', q: "The ability to connect individual computers in a world-wide system is called 'Tiny computers'.", a: false },
+            { type: 'tf', q: "Mass storage systems typically require more time to retrieve data than main memory.", a: true },
+            { type: 'tf', q: "A computer's main memory is organized into units called memory cells.", a: true },
+            { type: 'tf', q: "The Abacus is one of the earliest computing devices that required a human to function.", a: true },
+            { type: 'tf', q: "Off-line means the device is connected and readily available to the machine.", a: false },
+            { type: 'tf', q: "Transfer rate is the rate at which data is transferred to or from a disk.", a: true },
+            { type: 'tf', q: "The CPU (Central Processing Unit) contains the circuits that control data manipulation.", a: true },
+            { type: 'tf', q: "Main memory is volatile, meaning data is lost when power is turned off.", a: true },
+            { type: 'tf', q: "RAM stands for Read Only Memory.", a: false },
+            { type: 'tf', q: "Bit is short for 'Binary Digit'.", a: true },
+            { type: 'tf', q: "Hexadecimal notation uses 16 symbols (0-9 and A-F).", a: true },
+            { type: 'tf', q: "An AND gate produces 1 only if both inputs are 1.", a: true },
+            { type: 'tf', q: "A kilobyte is exactly 1000 bytes.", a: false },
+            { type: 'tf', q: "Flash memory is a type of non-volatile mass storage.", a: true },
+            { type: 'tf', q: "The ASCII code uses 7 bits to represent characters.", a: true },
+            { type: 'tf', q: "A pixel is the smallest unit of a digital image.", a: true },
+            { type: 'tf', q: "MP3 is a format for uncompressed audio data.", a: false },
+            { type: 'tf', q: "Two's complement notation is used to represent negative numbers.", a: true },
+            { type: 'tf', q: "Floating-point notation is used for representing fractions in binary.", a: true },
+            { type: 'tf', q: "Control Unit is part of the Kernel in an Operating System.", a: false },
+            { type: 'tf', q: "The Instruction Register holds the address of the next instruction.", a: false },
+            { type: 'tf', q: "A bus is a collection of wires used for communication between components.", a: true },
+            { type: 'tf', q: "RISC stands for Reduced Instruction Set Computer.", a: true },
+            { type: 'tf', q: "Multitasking refers to one computer performing multiple tasks simultaneously.", a: true },
+            { type: 'tf', q: "A Router is used to connect different networks like the Internet.", a: true },
+            { type: 'tf', q: "TCP/IP is the primary protocol suite used on the Internet.", a: true },
+            { type: 'tf', q: "A database management system (DBMS) is just a single file of data.", a: false },
+            { type: 'tf', q: "SQL stands for Structured Query Language.", a: true },
+            { type: 'tf', q: "Big Data refers to datasets so large that traditional software cannot handle them.", a: true },
+
+            // PART 2: Multiple Choice (30)
+            { type: 'mc', q: "Which unit performs arithmetic and logic operations?", options: ["Control Unit", "ALU", "Register Unit", "Main Memory"], a: 1 },
+            { type: 'mc', q: "What is the capacity of 1 Megabyte in bytes?", options: ["1000 Bytes", "1024 Bytes", "1,048,576 Bytes", "2048 Bytes"], a: 2 },
+            { type: 'mc', q: "Which component coordinates the execution of instructions?", options: ["ALU", "Control Unit", "Bus", "Hard Disk"], a: 1 },
+            { type: 'mc', q: "A flip-flop is a circuit used to store:", options: ["One byte", "One bit", "One instruction", "One pixel"], a: 1 },
+            { type: 'mc', q: "Which storage is fastest?", options: ["Main Memory", "Registers", "Hard Disk", "CD-ROM"], a: 1 },
+            { type: 'mc', q: "The leftmost bit in two's complement notation is the:", options: ["Most significant bit", "Sign bit", "Least significant bit", "Parity bit"], a: 1 },
+            { type: 'mc', q: "Which protocol is used for web pages?", options: ["FTP", "HTTP", "SMTP", "TCP"], a: 1 },
+            { type: 'mc', q: "A LAN covers which geographical area?", options: ["World-wide", "City-wide", "Small office or home", "Between countries"], a: 2 },
+            { type: 'mc', q: "Which software category manages hardware?", options: ["Application", "Utility", "Operating System", "Middleware"], a: 2 },
+            { type: 'mc', q: "The 'Boot Loader' is stored in:", options: ["RAM", "ROM", "Hard Drive", "CPU Cache"], a: 1 },
+            { type: 'mc', q: "Which layer of the Internet protocol handles routing?", options: ["Link", "Transport", "Network", "Application"], a: 2 },
+            { type: 'mc', q: "Unicode uses how many bits for the major world symbols?", options: ["8 bits", "16 bits", "32 bits", "64 bits"], a: 1 },
+            { type: 'mc', q: "The logic gate that flips 0 to 1 and 1 to 0 is:", options: ["AND", "OR", "XOR", "NOT"], a: 3 },
+            { type: 'mc', q: "Which number system is base 16?", options: ["Binary", "Octal", "Decimal", "Hexadecimal"], a: 3 },
+            { type: 'mc', q: "Virtual memory uses which device to extend RAM?", options: ["CPU", "GPU", "Hard Disk", "Registers"], a: 2 },
+            { type: 'mc', q: "What is the result of 1 + 1 in binary?", options: ["2", "1", "10", "11"], a: 2 },
+            { type: 'mc', q: "Which topology uses a central hub?", options: ["Bus", "Star", "Ring", "Mesh"], a: 1 },
+            { type: 'mc', q: "A 'Worm' is a type of:", options: ["Hardware", "Malware", "Operating System", "Network Device"], a: 1 },
+            { type: 'mc', q: "Which DBMS model uses tables to link data?", options: ["Hierarchical", "Relational", "Network", "Object-oriented"], a: 1 },
+            { type: 'mc', q: "Big Data is often defined by the '3 Vs': Volume, Velocity, and:", options: ["Value", "Variety", "Validity", "Verification"], a: 1 },
+            { type: 'mc', q: "The process of setting up software on a computer is:", options: ["Running", "Booting", "Installing", "Programming"], a: 2 },
+            { type: 'mc', q: "Which part of the CPU holds the instruction currently being executed?", options: ["Program Counter", "Accumulator", "Instruction Register", "ALU"], a: 2 },
+            { type: 'mc', q: "Sampling is a technique used to represent:", options: ["Images", "Sound", "Text", "Programs"], a: 1 },
+            { type: 'mc', q: "Which instruction type moves data from memory to registers?", options: ["STORE", "LOAD", "JUMP", "ADD"], a: 1 },
+            { type: 'mc', q: "The 'Shell' is a type of:", options: ["Hardware Case", "User Interface", "Memory Module", "Security Protocol"], a: 1 },
+            { type: 'mc', q: "Binary 1010 equals which decimal value?", options: ["8", "10", "12", "5"], a: 1 },
+            { type: 'mc', q: "Wait time + latency + transfer time equals:", options: ["Access time", "Cycle time", "Clock speed", "Bus speed"], a: 0 },
+            { type: 'mc', q: "Which is a non-commercial OS?", options: ["Windows", "Mac OS", "Solaris", "Linux"], a: 3 },
+            { type: 'mc', q: "A database record is also known as a:", options: ["Column", "Attribute", "Row (Tuple)", "Field"], a: 2 },
+            { type: 'mc', q: "Cloud computing provides resources over:", options: ["Bluetooth", "USB", "The Internet", "Local Bus"], a: 2 },
+
+            // PART 3: Matching (20)
+            { type: 'match', q: "Match the Term to the Definition", pairs: [
+                { l: "CPU", r: "Central brain of the computer" },
+                { l: "RAM", r: "Temporary storage for running programs" },
+                { l: "SSD", r: "Faster than HDD mass storage" },
+                { l: "BIOS", r: "Basic Input Output System" }
+            ]},
+            { type: 'match', q: "Match the Network Scale", pairs: [
+                { l: "LAN", r: "Local Area (Room/Building)" },
+                { l: "WAN", r: "Wide Area (Countries)" },
+                { l: "MAN", r: "Metropolitan (City)" },
+                { l: "PAN", r: "Personal (Bluetooth range)" }
+            ]},
+            { type: 'match', q: "Match the Logic Gate to its output", pairs: [
+                { l: "AND", r: "1 only if both inputs are 1" },
+                { l: "OR", r: "1 if at least one input is 1" },
+                { l: "NOT", r: "Inverts the input" },
+                { l: "XOR", r: "1 only if inputs are different" }
+            ]},
+            { type: 'match', q: "Match the OS Component", pairs: [
+                { l: "Kernel", r: "Core part of the OS" },
+                { l: "GUI", r: "Visual interface with icons" },
+                { l: "CLI", r: "Command line text interface" },
+                { l: "Driver", r: "Communicates with hardware" }
+            ]},
+            { type: 'match', q: "Match the Storage Capacity", pairs: [
+                { l: "Kilobyte", r: "1,024 Bytes" },
+                { l: "Megabyte", r: "1,024 Kilobytes" },
+                { l: "Gigabyte", r: "1,024 Megabytes" },
+                { l: "Terabyte", r: "1,024 Gigabytes" }
+            ]},
+
+            // PART 4: Fill in Blanks (20) - Logic: simple keyword checks
+            { type: 'fill', q: "The system of representing text where each character is 8 bits is called ____.", a: "ASCII" },
+            { type: 'fill', q: "The ____ is the circuit that performs addition and subtraction.", a: "ALU" },
+            { type: 'fill', q: "The process of starting a computer is called ____.", a: "Booting" },
+            { type: 'fill', q: "A ____ is 8 bits.", a: "Byte" },
+            { type: 'fill', q: "____ is the language the CPU understands directly.", a: "Machine Language" },
+            { type: 'fill', q: "The ____ layer of the internet protocol chops messages into packets.", a: "Transport" },
+            { type: 'fill', q: "____ memory retains data even when the power is off.", a: "Non-volatile" },
+            { type: 'fill', q: "The smallest element of a digital image is a ____.", a: "Pixel" },
+            { type: 'fill', q: "IP stands for ____ Protocol.", a: "Internet" },
+            { type: 'fill', q: "A collection of related records in a database is a ____.", a: "Table" },
+            { type: 'fill', q: "The ____ command moves a copy of data from register to memory.", a: "Store" },
+            { type: 'fill', q: "____ is a base-2 number system.", a: "Binary" },
+            { type: 'fill', q: "A network configuration is also called a ____.", a: "Topology" },
+            { type: 'fill', q: "____ software refers to viruses and worms.", a: "Malware" },
+            { type: 'fill', q: "An operating system's core is called the ____.", a: "Kernel" },
+            { type: 'fill', q: "The ____ contains the address of the next instruction.", a: "Program Counter" },
+            { type: 'fill', q: "A ____ is a device that allows computers to communicate over phone lines.", a: "Modem" },
+            { type: 'fill', q: "A digital ____ is a unique bit pattern for an individual.", a: "Signature" },
+            { type: 'fill', q: "____ refers to the speed of data transmission.", a: "Bandwidth" },
+            { type: 'fill', q: "____ is a technique used to compress image data.", a: "JPEG" }
+        ];
+
+        // Shuffle Matching Part 3 a bit (for variety in UI)
+        // (Internal indices for matching)
+
+        let currentQuestion = 0;
+        let userAnswers = new Array(questions.length).fill(null);
+        let score = 0;
+
+        const examContainer = document.getElementById('question-content');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const submitBtn = document.getElementById('submit-btn');
+        const currentIdxSpan = document.getElementById('current-idx');
+        const progressBar = document.getElementById('progress-bar');
+
+        function renderQuestion() {
+            const qData = questions[currentQuestion];
+            currentIdxSpan.innerText = currentQuestion + 1;
+            progressBar.style.width = ((currentQuestion + 1) / questions.length * 100) + '%';
+            
+            let html = `<div class="animate-in fade-in duration-500">
+                <h3 class="text-xs font-bold text-blue-500 uppercase tracking-widest mb-2">${getQuestionTypeLabel(qData.type)}</h3>
+                <p class="text-xl font-semibold text-gray-800 mb-6">${qData.q}</p>`;
+
+            if (qData.type === 'tf') {
+                html += `
+                <div class="grid grid-cols-2 gap-4">
+                    <button onclick="saveAnswer(true)" class="tf-btn py-4 rounded-xl border-2 font-bold transition ${userAnswers[currentQuestion] === true ? 'bg-blue-100 border-blue-500 text-blue-700' : 'border-gray-200 hover:border-blue-300'}">TRUE</button>
+                    <button onclick="saveAnswer(false)" class="tf-btn py-4 rounded-xl border-2 font-bold transition ${userAnswers[currentQuestion] === false ? 'bg-red-100 border-red-500 text-red-700' : 'border-gray-200 hover:border-red-300'}">FALSE</button>
+                </div>`;
+            } else if (qData.type === 'mc') {
+                html += `<div class="space-y-3">`;
+                qData.options.forEach((opt, idx) => {
+                    html += `<button onclick="saveAnswer(${idx})" class="mc-btn w-full text-left p-4 rounded-xl border-2 transition ${userAnswers[currentQuestion] === idx ? 'bg-blue-50 border-blue-500 shadow-sm' : 'border-gray-100 hover:bg-gray-50'}">
+                        <span class="inline-block w-8 h-8 rounded-full bg-gray-200 text-center leading-8 mr-3 font-bold">${String.fromCharCode(65+idx)}</span>
+                        ${opt}
+                    </button>`;
+                });
+                html += `</div>`;
+            } else if (qData.type === 'match') {
+                html += `<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="space-y-4">
+                        ${qData.pairs.map((p, i) => `<div class="p-3 bg-gray-50 border rounded shadow-sm font-medium">${p.l}</div>`).join('')}
+                    </div>
+                    <div class="space-y-4">
+                        ${qData.pairs.map((p, i) => `
+                            <div class="drop-zone" id="drop-${i}" ondrop="drop(event)" ondragover="allowDrop(event)">
+                                ${userAnswers[currentQuestion] && userAnswers[currentQuestion][i] ? 
+                                    `<div class="drag-item" draggable="true" ondragstart="drag(event)" id="drag-${currentQuestion}-${i}">${userAnswers[currentQuestion][i]}</div>` 
+                                    : '<span class="text-gray-400 text-sm">Drop match here</span>'}
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="md:col-span-2 border-t pt-4">
+                        <p class="text-sm text-gray-500 mb-2 font-bold uppercase">Options:</p>
+                        <div class="flex flex-wrap gap-2">
+                             ${qData.pairs
+                                .map(p => p.r)
+                                .filter(val => !((userAnswers[currentQuestion] || []).includes(val)))
+                                .map((val, i) => `<div class="drag-item" draggable="true" ondragstart="drag(event)" id="drag-${currentQuestion}-${i+10}">${val}</div>`).join('')}
+                        </div>
+                    </div>
+                </div>`;
+            } else if (qData.type === 'fill') {
+                html += `
+                <input type="text" id="fill-input" 
+                    value="${userAnswers[currentQuestion] || ''}"
+                    oninput="saveAnswer(this.value)"
+                    placeholder="Type your answer here..."
+                    class="w-full p-4 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none text-lg">
+                <p class="mt-2 text-sm text-gray-400">Careful with spelling!</p>`;
+            }
+
+            html += `</div>`;
+            examContainer.innerHTML = html;
+
+            // Nav visibility
+            prevBtn.disabled = currentQuestion === 0;
+            if (currentQuestion === questions.length - 1) {
+                nextBtn.classList.add('hidden');
+                submitBtn.classList.remove('hidden');
+            } else {
+                nextBtn.classList.remove('hidden');
+                submitBtn.classList.add('hidden');
+            }
+        }
+
+        function getQuestionTypeLabel(type) {
+            switch(type) {
+                case 'tf': return 'Part 1: True / False';
+                case 'mc': return 'Part 2: Multiple Choice';
+                case 'match': return 'Part 3: Matching / Drag & Drop';
+                case 'fill': return 'Part 4: Fill in the Blanks';
+            }
+        }
+
+        window.saveAnswer = function(val) {
+            userAnswers[currentQuestion] = val;
+            if (questions[currentQuestion].type !== 'fill') {
+                // For better UX, don't re-render entire component on typing in fill-in-blanks
+                renderQuestion(); 
+            }
+        };
+
+        // Drag & Drop Logic for Matching
+        window.allowDrop = function(ev) { ev.preventDefault(); };
+        window.drag = function(ev) { ev.dataTransfer.setData("text", ev.target.innerText); ev.dataTransfer.setData("id", ev.target.id); };
+        window.drop = function(ev) {
+            ev.preventDefault();
+            const data = ev.dataTransfer.getData("text");
+            const target = ev.target.closest('.drop-zone');
+            if (target) {
+                const idx = parseInt(target.id.split('-')[1]);
+                if (!userAnswers[currentQuestion]) userAnswers[currentQuestion] = [];
+                userAnswers[currentQuestion][idx] = data;
+                renderQuestion();
+            }
+        };
+
+        nextBtn.onclick = () => {
+            if (currentQuestion < questions.length - 1) {
+                currentQuestion++;
+                renderQuestion();
+            }
+        };
+
+        prevBtn.onclick = () => {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                renderQuestion();
+            }
+        };
+
+        submitBtn.onclick = () => {
+            calculateScore();
+            document.getElementById('result-modal').style.display = 'flex';
+        };
+
+        function calculateScore() {
+            score = 0;
+            questions.forEach((q, i) => {
+                const userA = userAnswers[i];
+                if (q.type === 'tf' || q.type === 'mc') {
+                    if (userA === q.a) score++;
+                } else if (q.type === 'fill') {
+                    if (userA && userA.trim().toLowerCase() === q.a.toLowerCase()) score++;
+                } else if (q.type === 'match') {
+                    // Check every pair in the match
+                    let correctMatches = 0;
+                    if (userA) {
+                        q.pairs.forEach((pair, pIdx) => {
+                            if (userA[pIdx] === pair.r) correctMatches++;
+                        });
+                    }
+                    if (correctMatches === q.pairs.length) score++; // Award 1 point per group or adapt logic
+                }
+            });
+
+            document.getElementById('final-score').innerText = score;
+            let msg = "";
+            if (score >= 90) msg = "Excellent! You are a master of CS fundamentals.";
+            else if (score >= 75) msg = "Great job! Very solid knowledge.";
+            else if (score >= 50) msg = "Good. You passed, but review the lectures again.";
+            else msg = "Keep studying! Try reviewing the lectures and retake the test.";
+            document.getElementById('grade-message').innerText = msg;
+        }
+
+        // Init
+        window.onload = () => {
+            renderQuestion();
+        };
+
+    </script>
+</body>
+</html>
+
+```
